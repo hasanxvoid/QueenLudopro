@@ -54,7 +54,6 @@ jobs:
           </body>
           </html>
           EOF
-
           cd android-app
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -67,7 +66,6 @@ jobs:
           path = "android-app/android/app/src/main/AndroidManifest.xml"
           with open(path, "r", encoding="utf-8") as f:
               content = f.read()
-
           perms = [
               '<uses-permission android:name="android.permission.INTERNET" />',
               '<uses-permission android:name="android.permission.CAMERA" />',
@@ -78,11 +76,9 @@ jobs:
           for p in perms:
               if p not in content and "<application" in content:
                   content = content.replace("<application", p + "\n    <application", 1)
-
           meta = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9586430371435091~1292000869" />'
           if "com.google.android.gms.ads.APPLICATION_ID" not in content and "</application>" in content:
               content = content.replace("</application>", "        " + meta + "\n    </application>", 1)
-
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
           PY
@@ -97,8 +93,31 @@ jobs:
           cd android-app/android
           ./gradlew bundleRelease
 
-      - name: Upload AAB Artifact
+      - name: Sign Android App Bundle (.aab)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > queen-ludo-release.jks
+          AAB_FILE=$(find android-app/android/app/build/outputs/bundle/release -name "*.aab" | head -n 1)
+          echo "Signing: $AAB_FILE"
+          jarsigner -verbose \
+            -sigalg SHA256withRSA \
+            -digestalg SHA-256 \
+            -keystore queen-ludo-release.jks \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -keypass:env ANDROID_KEY_PASSWORD \
+            "$AAB_FILE" \
+            "$ANDROID_KEY_ALIAS"
+          jarsigner -verify "$AAB_FILE" | grep -q "jar verified."
+          echo "AAB successfully signed and verified!"
+          rm -f queen-ludo-release.jks
+
+      - name: Upload Signed AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Queen-Ludo-Pro-AAB
+          name: Queen-Ludo-Pro-Signed-AAB
           path: android-app/android/app/build/outputs/bundle/release/*.aab
