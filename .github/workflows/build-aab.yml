@@ -9,21 +9,24 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          export ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}
+          yes | sdkmanager --licenses || true
 
       - name: Scaffold Capacitor Android project
         run: |
@@ -73,11 +76,11 @@ jobs:
               '<uses-permission android:name="com.android.vending.BILLING" />'
           ]
           for p in perms:
-              if p not in content:
+              if p not in content and "<application" in content:
                   content = content.replace("<application", p + "\n    <application", 1)
 
           meta = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9586430371435091~1292000869" />'
-          if "com.google.android.gms.ads.APPLICATION_ID" not in content:
+          if "com.google.android.gms.ads.APPLICATION_ID" not in content and "</application>" in content:
               content = content.replace("</application>", "        " + meta + "\n    </application>", 1)
 
           with open(path, "w", encoding="utf-8") as f:
