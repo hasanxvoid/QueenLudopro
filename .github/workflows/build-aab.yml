@@ -60,27 +60,41 @@ jobs:
           npx cap init "Queen Ludo Pro" "com.hasanxvoid.queenludopro" --web-dir www
           npx cap add android
 
-      - name: Configure AdMob App ID and permissions
+      - name: Configure AdMob App ID, permissions, and version
         run: |
           python3 - << 'PY'
           path = "android-app/android/app/src/main/AndroidManifest.xml"
           with open(path, "r", encoding="utf-8") as f:
               content = f.read()
+
           perms = [
               '<uses-permission android:name="android.permission.INTERNET" />',
               '<uses-permission android:name="android.permission.CAMERA" />',
               '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
-              '<uses-permission android:name="com.android.vending.BILLING" />'
+              '<uses-permission android:name="com.google.android.gms.permission.AD_ID" />'
           ]
+
           for p in perms:
               if p not in content and "<application" in content:
                   content = content.replace("<application", p + "\n    <application", 1)
+
           meta = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9586430371435091~1292000869" />'
           if "com.google.android.gms.ads.APPLICATION_ID" not in content and "</application>" in content:
               content = content.replace("</application>", "        " + meta + "\n    </application>", 1)
+
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
+
+          gradle_path = "android-app/android/app/build.gradle"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              gradle = f.read()
+
+          gradle = gradle.replace("versionCode 1", "versionCode 2", 1)
+          gradle = gradle.replace('versionName "1.0"', 'versionName "1.1"', 1)
+
+          with open(gradle_path, "w", encoding="utf-8") as f:
+              f.write(gradle)
           PY
 
       - name: Sync Capacitor Android
