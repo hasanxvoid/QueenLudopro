@@ -32,46 +32,28 @@ jobs:
         run: |
           mkdir -p android-app/www
           cp index.html android-app/www/index.html
-          python3 - << 'PY'
-          p = "android-app/www/index.html"
-          s = open(p, encoding="utf-8").read()
-          css = (
-              "\n/* v13 Full-Height Spacious Lobby & Larger Tap Buttons */\n"
-              "#menu-box{flex:1;justify-content:space-between;padding:12px 10px 12px;gap:8px}\n"
-              "#menu-box .brand-row{margin:2px 0 4px}\n"
-              "#menu-box .brand-title{font-size:18px}\n"
-              "#menu-box .lobby-tabs{padding:5px;gap:6px}\n"
-              "#menu-box .ltab-btn{padding:11px 6px;font-size:12.5px}\n"
-              "#menu-box .sec{padding:10px 9px}\n"
-              "#menu-box .sec-t{font-size:10px;margin-bottom:7px}\n"
-              "#menu-box .arena-mode-row{gap:5px;margin-bottom:7px}\n"
-              "#menu-box .ar-b,#menu-box .tok-b{padding:8px 3px;font-size:10.5px}\n"
-              "#menu-box .stk-b{padding:8px 3px;font-size:11px}\n"
-              "#menu-box .grid-b{gap:7px}\n"
-              "#menu-box #pane-play .btn{padding:12px 6px;font-size:11.8px;border-radius:11px}\n"
-              "#menu-box .om-row{gap:4px;margin-bottom:9px}\n"
-              "#menu-box .om-b{padding:8px 2px;font-size:9.5px}\n"
-              "#menu-box .on-big-stack{gap:8px}\n"
-              "#menu-box .on-big-stack .btn{padding:13px 8px;font-size:12px}\n"
-              "#menu-box #r-in{padding:11px 8px!important;font-size:13px!important}\n"
-              "#menu-box .lobby-foot{font-size:9.5px;margin-top:4px}\n"
-          )
-          if "#menu-box{flex:1" not in s and "</style>" in s:
-              s = s.replace("</style>", css + "</style>", 1)
-          js = (
-              "const blankPoster='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';\n"
-              "    ['ig-rem-v','ig-local-v','remote-vid','local-vid'].forEach(id=>{const v=document.getElementById(id);if(v)v.poster=blankPoster;});\n"
-              "    setInterval("
-          )
-          if "blankPoster" not in s and "setInterval(" in s:
-              s = s.replace("setInterval(", js, 1)
-          open(p, "w", encoding="utf-8").write(s)
-          PY
           cd android-app
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Queen Ludo Pro" "com.hasanxvoid.queenludopro" --web-dir www
           npx cap add android
+
+      - name: Patch index.html lobby spacing & video poster
+        run: |
+          node -e '
+          const fs = require("fs");
+          const p = "android-app/www/index.html";
+          let html = fs.readFileSync(p, "utf8");
+          const css = "\n#menu-box{flex:1;justify-content:space-between;padding:12px 10px 12px;gap:8px}\n#menu-box .grid-b{gap:7px}\n";
+          if (!html.includes("#menu-box{flex:1") && html.includes("</style>")) {
+            html = html.replace("</style>", css + "</style>");
+          }
+          const poster = "const blankPoster=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\";[\"ig-rem-v\",\"ig-local-v\",\"remote-vid\",\"local-vid\"].forEach(id=>{const v=document.getElementById(id);if(v)v.poster=poster;});";
+          if (!html.includes("blankPoster") && html.includes("</body>")) {
+            html = html.replace("</body>", "<script>" + poster + "</script></body>");
+          }
+          fs.writeFileSync(p, html, "utf8");
+          '
 
       - name: Configure AdMob App ID, permissions, and version
         run: |
