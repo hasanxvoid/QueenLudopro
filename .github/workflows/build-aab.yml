@@ -31,29 +31,7 @@ jobs:
       - name: Scaffold Capacitor Android project
         run: |
           mkdir -p android-app/www
-          cat << 'EOF' > android-app/www/index.html
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>Queen Ludo Pro</title>
-            <style>
-              html, body, iframe {
-                margin: 0;
-                padding: 0;
-                width: 100%;
-                height: 100%;
-                border: 0;
-                background: #120612;
-              }
-            </style>
-          </head>
-          <body>
-            <iframe src="https://hasanxvoid.github.io/QueenLudopro/" allow="camera; microphone; autoplay"></iframe>
-          </body>
-          </html>
-          EOF
+          cp index.html android-app/www/index.html
           cd android-app
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -72,9 +50,10 @@ jobs:
               '<uses-permission android:name="android.permission.CAMERA" />',
               '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
-              '<uses-permission android:name="com.google.android.gms.permission.AD_ID" />'
+              '<uses-permission android:name="com.google.android.gms.permission.AD_ID" />',
+              '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+              '<uses-feature android:name="android.hardware.microphone" android:required="false" />'
           ]
-
           for p in perms:
               if p not in content and "<application" in content:
                   content = content.replace("<application", p + "\n    <application", 1)
@@ -89,13 +68,99 @@ jobs:
           gradle_path = "android-app/android/app/build.gradle"
           with open(gradle_path, "r", encoding="utf-8") as f:
               gradle = f.read()
-
-          gradle = gradle.replace("versionCode 1", "versionCode 2", 1)
-          gradle = gradle.replace('versionName "1.0"', 'versionName "1.1"', 1)
-
+          gradle = gradle.replace("versionCode 1", "versionCode 3", 1)
+          gradle = gradle.replace('versionName "1.0"', 'versionName "1.2"', 1)
           with open(gradle_path, "w", encoding="utf-8") as f:
               f.write(gradle)
           PY
+
+      - name: Enable Live Video Call & Mic Permissions in MainActivity
+        run: |
+          cat << 'EOF' > android-app/android/app/src/main/java/com/hasanxvoid/queenludopro/MainActivity.java
+          package com.hasanxvoid.queenludopro;
+
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebSettings;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeWebChromeClient;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends BridgeActivity {
+              private static final int MEDIA_PERM_CODE = 1001;
+              private PermissionRequest pendingWebPermissionRequest = null;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      WebSettings settings = getBridge().getWebView().getSettings();
+                      settings.setMediaPlaybackRequiresUserGesture(false);
+                      settings.setJavaScriptEnabled(true);
+                      settings.setDomStorageEnabled(true);
+
+                      getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
+                          @Override
+                          public void onPermissionRequest(final PermissionRequest request) {
+                              runOnUiThread(() -> {
+                                  List<String> needed = new ArrayList<>();
+                                  for (String res : request.getResources()) {
+                                      if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                                          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                              needed.add(Manifest.permission.CAMERA);
+                                          }
+                                      } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                                          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                              needed.add(Manifest.permission.RECORD_AUDIO);
+                                          }
+                                      }
+                                  }
+                                  if (needed.isEmpty()) {
+                                      request.grant(request.getResources());
+                                  } else {
+                                      if (pendingWebPermissionRequest != null) {
+                                          try { pendingWebPermissionRequest.deny(); } catch (Exception ignored) {}
+                                      }
+                                      pendingWebPermissionRequest = request;
+                                      ActivityCompat.requestPermissions(MainActivity.this, needed.toArray(new String[0]), MEDIA_PERM_CODE);
+                                  }
+                              });
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == MEDIA_PERM_CODE && pendingWebPermissionRequest != null) {
+                      PermissionRequest req = pendingWebPermissionRequest;
+                      pendingWebPermissionRequest = null;
+                      List<String> grantedResources = new ArrayList<>();
+                      for (String res : req.getResources()) {
+                          if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) &&
+                              ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                              grantedResources.add(res);
+                          } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) &&
+                              ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                              grantedResources.add(res);
+                          }
+                      }
+                      if (!grantedResources.isEmpty()) {
+                          req.grant(grantedResources.toArray(new String[0]));
+                      } else {
+                          req.deny();
+                      }
+                  }
+              }
+          }
+          EOF
 
       - name: Sync Capacitor Android
         run: |
