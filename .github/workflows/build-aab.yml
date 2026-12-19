@@ -380,7 +380,8 @@ jobs:
               with open(os.path.join(anydpi, fname), "w", encoding="utf-8") as f:
                   f.write(adaptive_xml)
           print("Launcher mipmap & adaptive icons generated.")
-          PY- name: Configure AdMob App ID, permissions, and version
+          PY
+          - name: Configure AdMob App ID, permissions, and version
         run: |
           python3 - << 'PY'
           path = "android-app/android/app/src/main/AndroidManifest.xml"
