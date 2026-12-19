@@ -201,6 +201,17 @@ jobs:
             text-overflow: ellipsis !important;
             max-width: 100% !important;
           }
+          /* Video Call & Overlay Vertical Lock */
+          #ig-rem-v, #ig-local-v, #remote-vid, #local-vid,
+          [id*="call"], [class*="video-call"], [class*="call-box"] {
+            max-height: 100dvh !important;
+            overscroll-behavior: contain !important;
+            transform: translateZ(0);
+          }
+          html, body {
+            height: 100dvh !important;
+            overscroll-behavior-y: none !important;
+          }
           `;
 
           if (!html.includes("ql-collection-bar") && html.includes("</style>")) {
@@ -316,7 +327,7 @@ jobs:
       - name: Generate Android launcher icons from uploaded image
         run: |
           python3 - << 'PY'
-          import os, shutil, subprocess, sys
+          import os, subprocess, sys
           try:
               from PIL import Image
           except ImportError:
@@ -350,7 +361,6 @@ jobs:
               resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
               resized.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
 
-          # Ensure adaptive icon XML points to solid background + PNG foreground
           anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
           os.makedirs(anydpi, exist_ok=True)
           values_dir = os.path.join(res_dir, "values")
