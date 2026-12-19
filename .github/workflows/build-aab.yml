@@ -38,22 +38,264 @@ jobs:
           npx cap init "Queen Ludo Pro" "com.hasanxvoid.queenludopro" --web-dir www
           npx cap add android
 
-      - name: Patch index.html lobby spacing & video poster
+      - name: Patch index.html UI, Bigger Buttons, Video Poster & Royal Collection
         run: |
-          node -e '
+          node << 'NODE'
           const fs = require("fs");
           const p = "android-app/www/index.html";
           let html = fs.readFileSync(p, "utf8");
-          const css = "\n#menu-box{flex:1;justify-content:space-between;padding:12px 10px 12px;gap:8px}\n#menu-box .grid-b{gap:7px}\n";
-          if (!html.includes("#menu-box{flex:1") && html.includes("</style>")) {
-            html = html.replace("</style>", css + "</style>");
+
+          const css = `
+          /* v1.3 UI Polish, Bigger Buttons & Gap Fix */
+          #menu-box {
+            flex: 1 !important;
+            justify-content: flex-start !important;
+            gap: 10px !important;
+            padding: 10px 10px 14px !important;
           }
-          const poster = "const blankPoster=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\";[\"ig-rem-v\",\"ig-local-v\",\"remote-vid\",\"local-vid\"].forEach(id=>{const v=document.getElementById(id);if(v)v.poster=poster;});";
-          if (!html.includes("blankPoster") && html.includes("</body>")) {
-            html = html.replace("</body>", "<script>" + poster + "</script></body>");
+          #menu-box .grid-b {
+            gap: 9px !important;
           }
+          #menu-box .grid-b button,
+          #menu-box button {
+            min-height: 44px !important;
+            font-size: 13.5px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.2px;
+          }
+          .ql-collection-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(255,215,0,0.16), rgba(255,45,149,0.22));
+            border: 1.5px solid rgba(255,215,0,0.55);
+            border-radius: 14px;
+            padding: 9px 12px;
+            margin: 2px 0;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(255,45,149,0.22);
+          }
+          .ql-collection-bar span {
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+          }
+          .ql-collection-pill {
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            color: #1a0624 !important;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 11.5px !important;
+            font-weight: 800 !important;
+            white-space: nowrap;
+          }
+          #ql-col-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(8,2,14,0.86);
+            backdrop-filter: blur(6px);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+          }
+          #ql-col-modal.open { display: flex; }
+          .ql-col-card {
+            width: 100%;
+            max-width: 390px;
+            max-height: 85vh;
+            overflow-y: auto;
+            background: linear-gradient(180deg, #250838, #14041e);
+            border: 1.5px solid rgba(255,215,0,0.5);
+            border-radius: 18px;
+            padding: 16px;
+            color: #fff;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+          }
+          .ql-col-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+          }
+          .ql-col-hdr h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #ffd700;
+          }
+          .ql-col-close {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff;
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-weight: 700;
+            cursor: pointer;
+          }
+          .ql-sec-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffb6e6;
+            text-transform: uppercase;
+            margin: 10px 0 8px;
+            letter-spacing: 0.6px;
+          }
+          .ql-opt-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+          }
+          .ql-opt {
+            background: rgba(255,255,255,0.06);
+            border: 1.5px solid rgba(255,255,255,0.16);
+            border-radius: 12px;
+            padding: 10px 8px;
+            text-align: center;
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+          }
+          .ql-opt.active {
+            border-color: #ffd700;
+            background: rgba(255,215,0,0.18);
+            box-shadow: 0 0 12px rgba(255,215,0,0.35);
+          }
+          /* Board Themes */
+          body.ql-board-gold canvas { filter: sepia(0.28) saturate(1.25) contrast(1.06); box-shadow: 0 0 22px rgba(255,200,0,0.45); border-radius: 14px; }
+          body.ql-board-neon canvas { filter: hue-rotate(25deg) saturate(1.45) contrast(1.12); box-shadow: 0 0 24px rgba(0,255,255,0.5); border-radius: 14px; }
+          body.ql-board-emerald canvas { filter: hue-rotate(-35deg) saturate(1.25) contrast(1.05); box-shadow: 0 0 22px rgba(0,220,130,0.45); border-radius: 14px; }
+          body.ql-board-ruby canvas { filter: hue-rotate(325deg) saturate(1.35) contrast(1.08); box-shadow: 0 0 22px rgba(255,40,100,0.5); border-radius: 14px; }
+          /* Dice Skins */
+          body.ql-dice-gold [id*="dice"], body.ql-dice-gold .dice-box, body.ql-dice-gold .dice {
+            border-color: #ffd700 !important;
+            box-shadow: 0 0 14px rgba(255,215,0,0.75) !important;
+          }
+          body.ql-dice-diamond [id*="dice"], body.ql-dice-diamond .dice-box, body.ql-dice-diamond .dice {
+            border-color: #7df9ff !important;
+            box-shadow: 0 0 16px rgba(125,249,255,0.8) !important;
+          }
+          body.ql-dice-lava [id*="dice"], body.ql-dice-lava .dice-box, body.ql-dice-lava .dice {
+            border-color: #ff4500 !important;
+            box-shadow: 0 0 16px rgba(255,69,0,0.85) !important;
+          }
+          body.ql-dice-emerald [id*="dice"], body.ql-dice-emerald .dice-box, body.ql-dice-emerald .dice {
+            border-color: #00e676 !important;
+            box-shadow: 0 0 16px rgba(0,230,118,0.8) !important;
+          }
+          `;
+
+          if (!html.includes("ql-collection-bar") && html.includes("</style>")) {
+            html = html.replace("</style>", css + "\n</style>");
+          }
+
+          const script = `
+          <script>
+          (function(){
+            const blankPoster = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+            ["ig-rem-v","ig-local-v","remote-vid","local-vid"].forEach(id => {
+              const v = document.getElementById(id);
+              if (v) v.poster = blankPoster;
+            });
+
+            const boards = [
+              { id: "default", name: "🌸 Pink Queen" },
+              { id: "gold", name: "👑 Royal Gold" },
+              { id: "neon", name: "⚡ Midnight Neon" },
+              { id: "emerald", name: "💎 Taj Emerald" },
+              { id: "ruby", name: "❤️ Ruby VIP" }
+            ];
+            const dices = [
+              { id: "default", name: "🎀 Pink Glow" },
+              { id: "gold", name: "🏆 24K Gold" },
+              { id: "diamond", name: "❄️ Diamond Ice" },
+              { id: "lava", name: "🔥 Fire Lava" },
+              { id: "emerald", name: "🟢 Emerald VIP" }
+            ];
+
+            function applyCollection() {
+              const b = localStorage.getItem("ql_board_theme") || "default";
+              const d = localStorage.getItem("ql_dice_skin") || "default";
+              boards.forEach(x => document.body.classList.remove("ql-board-" + x.id));
+              dices.forEach(x => document.body.classList.remove("ql-dice-" + x.id));
+              if (b !== "default") document.body.classList.add("ql-board-" + b);
+              if (d !== "default") document.body.classList.add("ql-dice-" + d);
+              document.querySelectorAll(".ql-opt[data-type='board']").forEach(el => {
+                el.classList.toggle("active", el.dataset.val === b);
+              });
+              document.querySelectorAll(".ql-opt[data-type='dice']").forEach(el => {
+                el.classList.toggle("active", el.dataset.val === d);
+              });
+            }
+
+            function initRoyalCollection() {
+              if (document.getElementById("ql-col-modal")) return;
+              const modal = document.createElement("div");
+              modal.id = "ql-col-modal";
+              modal.innerHTML =
+                '<div class="ql-col-card">' +
+                  '<div class="ql-col-hdr"><h3>👑 Royal Collection</h3><button class="ql-col-close" id="ql-col-close">Done</button></div>' +
+                  '<div class="ql-sec-title">Ludo Board Themes</div>' +
+                  '<div class="ql-opt-grid">' + boards.map(x => '<button class="ql-opt" data-type="board" data-val="' + x.id + '">' + x.name + '</button>').join("") + '</div>' +
+                  '<div class="ql-sec-title">High-End Dice Skins</div>' +
+                  '<div class="ql-opt-grid">' + dices.map(x => '<button class="ql-opt" data-type="dice" data-val="' + x.id + '">' + x.name + '</button>').join("") + '</div>' +
+                '</div>';
+              document.body.appendChild(modal);
+
+              modal.addEventListener("click", (e) => {
+                if (e.target === modal || e.target.id === "ql-col-close") {
+                  modal.classList.remove("open");
+                }
+                const btn = e.target.closest(".ql-opt");
+                if (btn) {
+                  if (btn.dataset.type === "board") localStorage.setItem("ql_board_theme", btn.dataset.val);
+                  if (btn.dataset.type === "dice") localStorage.setItem("ql_dice_skin", btn.dataset.val);
+                  if (navigator.vibrate) navigator.vibrate(20);
+                  applyCollection();
+                }
+              });
+
+              const menuBox = document.getElementById("menu-box");
+              if (menuBox && !document.getElementById("ql-open-col")) {
+                const bar = document.createElement("div");
+                bar.id = "ql-open-col";
+                bar.className = "ql-collection-bar";
+                bar.innerHTML = '<span>🎨 5 Royal Boards & 5 VIP Dice Skins</span><span class="ql-collection-pill">EQUIP</span>';
+                bar.onclick = () => modal.classList.add("open");
+                if (menuBox.children.length > 1) {
+                  menuBox.insertBefore(bar, menuBox.children[1]);
+                } else {
+                  menuBox.appendChild(bar);
+                }
+              }
+
+              document.addEventListener("click", (e) => {
+                if (e.target.closest("[id*='dice'], .dice-box, .dice")) {
+                  if (navigator.vibrate) navigator.vibrate(25);
+                }
+              });
+
+              applyCollection();
+            }
+
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", initRoyalCollection);
+            } else {
+              initRoyalCollection();
+            }
+          })();
+          </script>
+          `;
+
+          if (!html.includes("initRoyalCollection") && html.includes("</body>")) {
+            html = html.replace("</body>", script + "\n</body>");
+          }
+
           fs.writeFileSync(p, html, "utf8");
-          '
+          console.log("index.html patched for v1.3!");
+          NODE
 
       - name: Configure AdMob App ID, permissions, and version
         run: |
@@ -85,24 +327,31 @@ jobs:
           gradle_path = "android-app/android/app/build.gradle"
           with open(gradle_path, "r", encoding="utf-8") as f:
               gradle = f.read()
-          gradle = gradle.replace("versionCode 1", "versionCode 3", 1)
-          gradle = gradle.replace('versionName "1.0"', 'versionName "1.2"', 1)
+          gradle = gradle.replace("versionCode 1", "versionCode 4", 1)
+          gradle = gradle.replace('versionName "1.0"', 'versionName "1.3"', 1)
           with open(gradle_path, "w", encoding="utf-8") as f:
               f.write(gradle)
           PY
 
-      - name: Enable Live Video Call & Mic Permissions in MainActivity
+      - name: Enable Safe-Area Status Bar Fix & Live Video Call Permissions in MainActivity
         run: |
           cat << 'EOF' > android-app/android/app/src/main/java/com/hasanxvoid/queenludopro/MainActivity.java
           package com.hasanxvoid.queenludopro;
 
           import android.Manifest;
           import android.content.pm.PackageManager;
+          import android.graphics.Color;
           import android.os.Bundle;
+          import android.view.View;
           import android.webkit.PermissionRequest;
           import android.webkit.WebSettings;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
           import com.getcapacitor.BridgeWebChromeClient;
           import java.util.ArrayList;
@@ -115,6 +364,25 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
+                  getWindow().getDecorView().setBackgroundColor(Color.parseColor("#14041c"));
+                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  if (controller != null) {
+                      controller.setAppearanceLightStatusBars(false);
+                      controller.setAppearanceLightNavigationBars(false);
+                  }
+
+                  View rootView = findViewById(android.R.id.content);
+                  if (rootView != null) {
+                      rootView.setBackgroundColor(Color.parseColor("#14041c"));
+                      ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+                          Insets bars = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                          );
+                          v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                          return WindowInsetsCompat.CONSUMED;
+                      });
+                  }
 
                   if (getBridge() != null && getBridge().getWebView() != null) {
                       WebSettings settings = getBridge().getWebView().getSettings();
@@ -215,5 +483,5 @@ jobs:
       - name: Upload Signed AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Queen-Ludo-Pro-Signed-AAB
+          name: Queen-Ludo-Pro-Signed-AAB-v1.3
           path: android-app/android/app/build/outputs/bundle/release/*.aab
