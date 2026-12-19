@@ -46,7 +46,7 @@ jobs:
           let html = fs.readFileSync(p, "utf8");
 
           const css = `
-          /* v1.3 & v1.4 UI Polish */
+          /* v1.3 & v1.4 UI Polish, Bigger Buttons, Gap & Overflow Fix */
           #menu-box {
             flex: 1 !important;
             justify-content: flex-start !important;
@@ -165,10 +165,12 @@ jobs:
             background: rgba(255,215,0,0.18);
             box-shadow: 0 0 12px rgba(255,215,0,0.35);
           }
+          /* Board Themes */
           body.ql-board-gold canvas { filter: sepia(0.28) saturate(1.25) contrast(1.06); box-shadow: 0 0 22px rgba(255,200,0,0.45); border-radius: 14px; }
           body.ql-board-neon canvas { filter: hue-rotate(25deg) saturate(1.45) contrast(1.12); box-shadow: 0 0 24px rgba(0,255,255,0.5); border-radius: 14px; }
           body.ql-board-emerald canvas { filter: hue-rotate(-35deg) saturate(1.25) contrast(1.05); box-shadow: 0 0 22px rgba(0,220,130,0.45); border-radius: 14px; }
           body.ql-board-ruby canvas { filter: hue-rotate(325deg) saturate(1.35) contrast(1.08); box-shadow: 0 0 22px rgba(255,40,100,0.5); border-radius: 14px; }
+          /* Dice Skins */
           body.ql-dice-gold [id*="dice"], body.ql-dice-gold .dice-box, body.ql-dice-gold .dice {
             border-color: #ffd700 !important;
             box-shadow: 0 0 14px rgba(255,215,0,0.75) !important;
@@ -185,6 +187,7 @@ jobs:
             border-color: #00e676 !important;
             box-shadow: 0 0 16px rgba(0,230,118,0.8) !important;
           }
+          /* Lobby & Arena Clipping/Wrap Fixes */
           html, body, #app, #game-wrap {
             max-width: 100vw !important;
             overflow-x: hidden !important;
@@ -198,6 +201,7 @@ jobs:
             text-overflow: ellipsis !important;
             max-width: 100% !important;
           }
+          /* Video Call & Overlay Vertical Lock */
           #ig-rem-v, #ig-local-v, #remote-vid, #local-vid,
           [id*="call"], [class*="video-call"], [class*="call-box"] {
             max-height: 100dvh !important;
@@ -376,7 +380,7 @@ jobs:
               with open(os.path.join(anydpi, fname), "w", encoding="utf-8") as f:
                   f.write(adaptive_xml)
           print("Launcher mipmap & adaptive icons generated.")
-          PY      - name: Configure AdMob App ID, permissions, and version
+          PY- name: Configure AdMob App ID, permissions, and version
         run: |
           python3 - << 'PY'
           path = "android-app/android/app/src/main/AndroidManifest.xml"
@@ -392,23 +396,13 @@ jobs:
               '<uses-feature android:name="android.hardware.camera" android:required="false" />',
               '<uses-feature android:name="android.hardware.microphone" android:required="false" />'
           ]
-
           for p in perms:
               if p not in content and "<application" in content:
-                  content = content.replace(
-                      "<application",
-                      p + "\n    <application",
-                      1
-                  )
+                  content = content.replace("<application", p + "\n    <application", 1)
 
           meta = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9586430371435091~1292000869" />'
-
           if "com.google.android.gms.ads.APPLICATION_ID" not in content and "</application>" in content:
-              content = content.replace(
-                  "</application>",
-                  "        " + meta + "\n    </application>",
-                  1
-              )
+              content = content.replace("</application>", "        " + meta + "\n    </application>", 1)
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
@@ -416,12 +410,10 @@ jobs:
           gradle_path = "android-app/android/app/build.gradle"
           with open(gradle_path, "r", encoding="utf-8") as f:
               gradle = f.read()
-
           gradle = gradle.replace("versionCode 1", "versionCode 5", 1)
           gradle = gradle.replace("versionCode 4", "versionCode 5", 1)
           gradle = gradle.replace('versionName "1.0"', 'versionName "1.4"', 1)
           gradle = gradle.replace('versionName "1.3"', 'versionName "1.4"', 1)
-
           with open(gradle_path, "w", encoding="utf-8") as f:
               f.write(gradle)
           PY
@@ -460,7 +452,6 @@ jobs:
 
                   getWindow().getDecorView().setBackgroundColor(Color.parseColor("#14041c"));
                   WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-
                   if (controller != null) {
                       controller.setAppearanceLightStatusBars(false);
                       controller.setAppearanceLightNavigationBars(false);
@@ -489,7 +480,6 @@ jobs:
                           public void onPermissionRequest(final PermissionRequest request) {
                               runOnUiThread(() -> {
                                   List<String> needed = new ArrayList<>();
-
                                   for (String res : request.getResources()) {
                                       if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
                                           if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -501,7 +491,6 @@ jobs:
                                           }
                                       }
                                   }
-
                                   if (needed.isEmpty()) {
                                       request.grant(request.getResources());
                                   } else {
@@ -509,11 +498,7 @@ jobs:
                                           try { pendingWebPermissionRequest.deny(); } catch (Exception ignored) {}
                                       }
                                       pendingWebPermissionRequest = request;
-                                      ActivityCompat.requestPermissions(
-                                          MainActivity.this,
-                                          needed.toArray(new String[0]),
-                                          MEDIA_PERM_CODE
-                                      );
+                                      ActivityCompat.requestPermissions(MainActivity.this, needed.toArray(new String[0]), MEDIA_PERM_CODE);
                                   }
                               });
                           }
@@ -524,12 +509,10 @@ jobs:
               @Override
               public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
                   super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-
                   if (requestCode == MEDIA_PERM_CODE && pendingWebPermissionRequest != null) {
                       PermissionRequest req = pendingWebPermissionRequest;
                       pendingWebPermissionRequest = null;
                       List<String> grantedResources = new ArrayList<>();
-
                       for (String res : req.getResources()) {
                           if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) &&
                               ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -539,7 +522,6 @@ jobs:
                               grantedResources.add(res);
                           }
                       }
-
                       if (!grantedResources.isEmpty()) {
                           req.grant(grantedResources.toArray(new String[0]));
                       } else {
